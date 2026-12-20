@@ -130,6 +130,8 @@ th,td{text-align:center;vertical-align:middle}
 #list th:nth-child(10),#list th:nth-child(11){width:8%}
 #list th:nth-child(12){width:6%}
 #list td:first-child{font-weight:600;color:#165d8e}
+#list td:first-child a{color:inherit;text-underline-offset:3px}
+#list td:first-child a:hover{color:#087f89}
 @media(max-width:1320px){
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid section:first-child{grid-column:1/-1}
@@ -484,13 +486,19 @@ function drawChart(){
 }
 const columns={number:'أمر العمل',id:'الرقم الوزاري',school:'المدرسة',gender:'النوع',region:'المدينة',category:'التصنيف',item:'البند',status:'الحالة',supervisor:'مشرف الاستشاري',engineer:'مهندس المرافق',vendor:'مشرف المقاول',company:'المقاول'}
 const listKeys=Object.keys(columns)
+function reportLink(number){
+  const id=/^(?:WOA-)?(\d+)$/i.exec(String(number).trim())?.[1]
+  if(!id)return esc(number)
+  return `<a href="https://osool360.com/ar/print/work-orders/${id}/report" target="_blank" rel="noopener noreferrer" title="فتح تقرير أمر العمل في تبويب جديد">${esc(number)}</a>`
+}
 let shown=0
 function nextRows(){
   const batch=visible.slice(shown,shown+80)
   shown+=batch.length
   return batch.map(x=>'<tr>'+listKeys.map(k=>{
     const attrs=k==='item'||k==='school'?'class="wrap"':k==='number'?'dir="ltr"':k==='status'?'class="state" style="--tone:'+(colors[x.index]||'gray')+'"':''
-    return '<td data-label="'+columns[k]+'" '+attrs+'>'+esc(x[k])+'</td>'
+    const content=k==='number'?reportLink(x[k]):esc(x[k])
+    return '<td data-label="'+columns[k]+'" '+attrs+'>'+content+'</td>'
   }).join('')+'</tr>')
 }
 $('list').addEventListener('scroll',()=>{
