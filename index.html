@@ -166,10 +166,11 @@ th,td{text-align:center;vertical-align:middle}
 #list th:nth-child(8){width:17%}
 #list th:nth-child(11),#list th:nth-child(12){width:8%}
 #list td:nth-child(2){font-weight:600;color:#165d8e}
-#list .copyLink{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;color:#096d78;background:#e6f5f6;border:1px solid #c6e6e8;border-radius:10px;vertical-align:middle}
-#list .copyLink:hover{background:#087f89;color:white}
-#list .copyLink:focus-visible{outline:2px solid #087f89;outline-offset:2px}
-#list .copyLink.done{background:#08775d;border-color:#08775d;color:white}
+.copyLink{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;color:#096d78;background:#e6f5f6;border:1px solid #c6e6e8;border-radius:10px;vertical-align:middle}
+#copyWinter:disabled{opacity:.45;cursor:default}
+.copyLink:enabled:hover{background:#087f89;color:white}
+.copyLink:focus-visible{outline:2px solid #087f89;outline-offset:2px}
+.copyLink.done{background:#08775d;border-color:#08775d;color:white}
 #copyStatus:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#123451;color:white;padding:10px 18px;border-radius:12px;box-shadow:0 4px 18px #12345133;z-index:10;pointer-events:none}
 
 @media(max-width:1320px){
@@ -310,7 +311,7 @@ th,td{text-align:center;vertical-align:middle}
 </div>
 
 <div class="outcomes">
-  <section><h2>إنجاز محاور الاستعداد الشتوي</h2><div id="winterProgress"></div></section>
+  <section><div class="row"><h2>إنجاز محاور الاستعداد الشتوي</h2><button type="button" id="copyWinter" class="copyLink" title="نسخ ملخص الاستعداد الشتوي" aria-label="نسخ ملخص الاستعداد الشتوي" disabled></button></div><div id="winterProgress"></div></section>
   <section><h2>إنجاز المقاولين</h2><div id="companyProgress"></div></section>
 </div>
 <section class="rating"><div class="row"><h2>تقييم مشرفي المقاول</h2><button id="vendorExcel">تصدير تقييم المقاول ↓</button></div><div id="vendors"></div></section>
@@ -720,11 +721,22 @@ function drawProgress(key){
     sum[0]++
     sum[order.group]++
   }
+  const rows=[...groups.values()].sort(byCompletion)
+  if(key==='winter'){
+    const button=$('copyWinter')
+    button.disabled=!sum[0]
+    button.onclick=sum[0]?()=>{
+      const lines=[winterLine('إجمالي أوامر العمل',sum)]
+      for(const {name,c} of rows)lines.push(winterLine(name,c))
+      for(const name of winterAxes)if(!groups.has(name))lines.push(name+'\nلا توجد أوامر مطابقة')
+      copyText(button,lines.join('\n\n'),'تم نسخ ملخص الاستعداد الشتوي')
+    }:null
+  }
   if(!sum[0]){
     target.innerHTML='<p>لا توجد أوامر مطابقة'+(key==='winter'?' لأسئلة الاستعداد الشتوي':'')+'</p>'
     return
   }
-  const rows=[...groups.values()].sort(byCompletion)
+
   const states=sum[5]?progressStates:progressStates.slice(0,4)
   const stats=c=>`<span class="statline">${states.map(([label,color],i)=>
     `<span style="--tone:${color}"><b>${num(c[i+1])}</b>${label}</span>`).join('')}</span>`
@@ -782,17 +794,22 @@ function drawChart(){
 const columns={number:'أمر العمل',id:'الرقم الوزاري',school:'المدرسة',gender:'النوع',region:'المدينة',category:'التصنيف',item:'البند',status:'الحالة',supervisor:'مشرف الاستشاري',engineer:'مهندس المرافق',vendor:'مشرف المقاول',company:'المقاول'}
 const listKeys=Object.keys(columns)
 const copyIcon='<path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/><rect x="8" y="8" width="13" height="13" rx="3"/>'
+function winterLine(name,c){
+  return name+'\n'+num(c[4])+' مكتمل من أصل '+num(c[0])+' بنسبة '+pct(c[4],c[0])
+}
+const copySvg='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+copyIcon+'</svg>'
+$('copyWinter').innerHTML=copySvg
 function reportCells(number,date){
   const id=/^(?:WOA-)?(\d+)$/i.exec(String(number).trim())?.[1]
   const label=esc(number)+'<small class="orderDate">'+(date||'بدون تاريخ')+'</small>'
   if(!id)return '<td>—</td><td dir="ltr" data-label="أمر العمل">'+label+'</td>'
-  return `<td><button type="button" class="copyLink" data-id="${id}" aria-label="نسخ رابط أمر العمل ${id}" title="نسخ رابط التقرير"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${copyIcon}</svg></button></td>
+  return `<td><button type="button" class="copyLink" data-id="${id}" aria-label="نسخ رابط أمر العمل ${id}" title="نسخ رابط التقرير">${copySvg}</button></td>
     <td dir="ltr" data-label="أمر العمل">${label}</td>`
 }
-function legacyCopy(url){
+function legacyCopy(text){
   const field=document.createElement('textarea')
   field.style.cssText='position:fixed;top:0;left:0;opacity:0'
-  field.value=url
+  field.value=text
   document.body.append(field)
   try{
     field.select()
@@ -801,22 +818,25 @@ function legacyCopy(url){
   finally{field.remove()}
 }
 let copyTimer
-$('list').addEventListener('click',async event=>{
+$('list').addEventListener('click',event=>{
   const button=event.target.closest('.copyLink')
   if(!button)return
   const url=`https://osool360.com/ar/print/work-orders/${button.dataset.id}/report`
+  copyText(button,url,'تم نسخ رابط '+button.closest('td').nextElementSibling.firstChild.textContent)
+})
+async function copyText(button,text,message){
   try{
-    await navigator.clipboard.writeText(url)
+    await navigator.clipboard.writeText(text)
   }catch{
-    const copied=legacyCopy(url)
+    const copied=legacyCopy(text)
     button.focus({preventScroll:true})
     if(!copied){
-      prompt('تعذّر النسخ التلقائي. انسخ رابط التقرير من هنا',url)
+      prompt('تعذّر النسخ التلقائي. انسخ النص من هنا',text)
       return
     }
   }
   clearTimeout(copyTimer)
-  $('copyStatus').textContent='تم نسخ رابط '+button.closest('td').nextElementSibling.firstChild.textContent
+  $('copyStatus').textContent=message
   copyTimer=setTimeout(()=>$('copyStatus').textContent='',2200)
   clearTimeout(button.restoreIcon)
   button.classList.add('done')
@@ -825,7 +845,7 @@ $('list').addEventListener('click',async event=>{
     button.classList.remove('done')
     button.querySelector('svg').innerHTML=copyIcon
   },1800)
-})
+}
 const detailKeys=listKeys.slice(1)
 let shown=0
 function nextRows(){
