@@ -314,15 +314,16 @@ function workbook(rows,rating=false){
     'xl/worksheets/sheet1.xml':`<worksheet xmlns="${main}"><sheetViews><sheetView showGridLines="0" rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${xml}</sheetData>${rating?`<mergeCells count="1"><mergeCell ref="A${rows.length}:B${rows.length}"/></mergeCells>`:`<autoFilter ref="A1:L${rows.length}"/>`}</worksheet>`
   }
   const enc=new TextEncoder(), files=[], directory=[]
+  const crcTable=Uint32Array.from({length:256},(_,value)=>{
+    for(let i=0;i<8;i++)value=(value>>>1)^((value&1)?0xedb88320:0)
+    return value
+  })
   const short=n=>[n&255,n>>>8&255],long=n=>[...short(n),...short(n>>>16)]
   let offset=0,size=0
   for(const [name,content] of Object.entries(parts)){
     const path=enc.encode(name),bytes=enc.encode(content)
     let crc=-1
-    for(const b of bytes){
-      crc^=b
-      for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
-    }
+    for(let i=0;i<bytes.length;i++)crc=(crc>>>8)^crcTable[(crc^bytes[i])&255]
     const info=[20,0,0,0,0,0,0,0,33,0,...long(~crc),...long(bytes.length),...long(bytes.length),...short(path.length),0,0]
     const local=new Uint8Array([80,75,3,4,...info,...path])
     const entry=new Uint8Array([80,75,1,2,20,0,...info,...Array(10).fill(0),...long(offset),...path])
@@ -403,7 +404,8 @@ function searchTest(raw){
   const q=raw.trim().toUpperCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632)
   const ids=new Set(q.split(/[\s,،;؛|]+/).map(t=>t.replace(/[()"'[\]{}]/g,'')).filter(t=>/^(?:M?\d{5,12}|WOA-?\d+)$/.test(t)).map(t=>t.replace(/^WOA-?/,'WOA-')))
   if(ids.size)return x=>ids.has(x.id.toUpperCase())||ids.has(x.number.toUpperCase())||ids.has(x.number.replace(/^WOA-/i,''))
-  return x=>x.search.includes(q.toLowerCase())
+  const term=q.toLowerCase()
+  return x=>x.search.includes(term)
 }
 function totals(rows){
   const counts=Array(6).fill(0)
@@ -413,6 +415,7 @@ function totals(rows){
 }
 function render(){
   clearTimeout(searchTimer)
+  searchTimer=null
   const matches=searchTest($('query').value)
   const pool=data.filter(x=>matches(x)&&(!stage||x.group===stage))
   const active=keys.filter(k=>chosen[k].size)
@@ -571,15 +574,34 @@ function drawRatings(){
   $('vendors').innerHTML=table(ratingHeaders,rows.map(r=>`<tr><td>${scopes(r[0])}</td><td><button onclick="choose('vendor',this.textContent)">${esc(r[1])}</button></td>${cells(r)}</tr>`))
   $('vendors').querySelector('table').createTFoot().innerHTML='<tr><td colspan="2">الإجمالي</td>'+cells(total)+'</tr>'
   $('vendorExcel').disabled=!rows.length
-  $('vendorExcel').onclick=()=>download(workbook([ratingHeaders,...rows,total],true),'تقييم مشرفي المقاول')
+  ratingRows=[ratingHeaders,...rows,total]
 }
-$('export').onclick=()=>download(workbook([Object.values(columns),...visible.map(x=>listKeys.map(k=>x[k]))]),'أوامر العمل')
+let ratingRows=[]
+$('vendorExcel').onclick=()=>exportExcel(true)
+$('export').onclick=()=>exportExcel(false)
+function exportExcel(rating){
+  if(searchTimer)render()
+  if(!visible.length)return
+  try{
+    const rows=rating?ratingRows:[Object.values(columns),...visible.map(x=>listKeys.map(k=>x[k]))]
+    download(workbook(rows,rating),rating?'تقييم مشرفي المقاول':'أوامر العمل')
+  }catch(error){
+    console.error('Excel export failed',error)
+    alert('تعذّر إنشاء ملف Excel. أعد المحاولة أو قلّل عدد النتائج بالفلاتر.')
+  }
+}
 function download(file,title){
   const link=document.createElement('a')
-  url=URL.createObjectURL(file)
+  const url=URL.createObjectURL(file)
+  link.href=url
   link.download=title+'.xlsx'
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  link.hidden=true
+  document.body.append(link)
+  try{link.click()}
+  finally{
+    link.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
 }
 let searchTimer
 $('query').oninput=()=>{
