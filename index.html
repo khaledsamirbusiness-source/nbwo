@@ -132,6 +132,10 @@ th,td{text-align:center;vertical-align:middle}
 #list td:first-child{font-weight:600;color:#165d8e}
 #list td:first-child a{color:inherit;text-underline-offset:3px}
 #list td:first-child a:hover{color:#087f89}
+#list .copyReport{display:inline-flex;vertical-align:middle;padding:3px;border:0;background:transparent;color:#087f89}
+#list .copyReport:hover{background:#dff2f3}
+#reportNotice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#123451;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 4px 18px #12345133;z-index:10}
+#reportNotice:empty{display:none}
 @media(max-width:1320px){
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid section:first-child{grid-column:1/-1}
@@ -489,8 +493,42 @@ const listKeys=Object.keys(columns)
 function reportLink(number){
   const id=/^(?:WOA-)?(\d+)$/i.exec(String(number).trim())?.[1]
   if(!id)return esc(number)
-  return `<a href="https://osool360.com/ar/print/work-orders/${id}/report" target="_blank" rel="noopener noreferrer" title="فتح تقرير أمر العمل في تبويب جديد">${esc(number)}</a>`
+  return `<a href="https://osool360.com/ar/print/work-orders/${id}/report" target="_blank" rel="noopener noreferrer" title="فتح التقرير في تبويب أصول">${esc(number)}</a><button type="button" class="copyReport" title="نسخ الرابط لفتحه في تبويب أصول المسجّل" aria-label="نسخ رابط التقرير ${id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2"/></svg></button>`
 }
+let reportTab,reportTimer
+const reportNotice=document.createElement('div')
+reportNotice.id='reportNotice'
+reportNotice.setAttribute('role','status')
+document.body.append(reportNotice)
+function reportMessage(message){
+  clearTimeout(reportTimer)
+  reportNotice.textContent=message
+  reportTimer=setTimeout(()=>reportNotice.textContent='',8000)
+}
+$('list').addEventListener('click',async event=>{
+  const copy=event.target.closest('.copyReport')
+  const link=copy?copy.previousElementSibling:event.target.closest('a')
+  if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+  if(copy){
+    try{
+      await navigator.clipboard.writeText(link.href)
+      reportMessage('تم نسخ الرابط. الصقه في شريط عنوان تبويب أصول المسجّل واضغط Enter.')
+    }catch{prompt('انسخ الرابط وافتحه في تبويب أصول المسجّل',link.href)}
+    return
+  }
+  // Keep the report tab available for a second click after the platform signs in.
+  try{
+    if(!reportTab||reportTab.closed){
+      reportTab=window.open('about:blank','_blank')
+      if(!reportTab)return
+      reportTab.opener=null
+      reportTab.document.head.innerHTML='<meta name="referrer" content="no-referrer">'
+    }
+    reportTab.location.href=link.href
+    event.preventDefault()
+    reportTab.focus()
+  }catch{reportTab=null}
+})
 let shown=0
 function nextRows(){
   const batch=visible.slice(shown,shown+80)
