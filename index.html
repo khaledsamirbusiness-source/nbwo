@@ -127,8 +127,6 @@ th,td{text-align:center;vertical-align:middle}
 #list th:nth-child(8){width:17%}
 #list th:nth-child(11),#list th:nth-child(12){width:8%}
 #list td:nth-child(2){font-weight:600;color:#165d8e}
-#list a{color:inherit;text-underline-offset:3px}
-#list a:hover{color:#087f89}
 #list .copyLink{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;color:#096d78;background:#e6f5f6;border:1px solid #c6e6e8;border-radius:10px;vertical-align:middle}
 #list .copyLink:hover{background:#087f89;color:white}
 #list .copyLink:focus-visible{outline:2px solid #087f89;outline-offset:2px}
@@ -493,8 +491,8 @@ function reportCells(number){
   const id=/^(?:WOA-)?(\d+)$/i.exec(String(number).trim())?.[1]
   const label=esc(number)
   if(!id)return '<td>—</td><td dir="ltr" data-label="أمر العمل">'+label+'</td>'
-  return `<td><button type="button" class="copyLink" aria-label="نسخ رابط أمر العمل ${id}" title="نسخ رابط التقرير"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${copyIcon}</svg></button></td>
-    <td dir="ltr" data-label="أمر العمل"><a href="https://osool360.com/ar/print/work-orders/${id}/report" target="_blank" rel="noopener" title="فتح التقرير في أصول">${label}</a></td>`
+  return `<td><button type="button" class="copyLink" data-id="${id}" aria-label="نسخ رابط أمر العمل ${id}" title="نسخ رابط التقرير"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${copyIcon}</svg></button></td>
+    <td dir="ltr" data-label="أمر العمل">${label}</td>`
 }
 function legacyCopy(url){
   const field=document.createElement('textarea')
@@ -511,19 +509,19 @@ let copyTimer
 $('list').addEventListener('click',async event=>{
   const button=event.target.closest('.copyLink')
   if(!button)return
-  const link=button.closest('td').nextElementSibling.querySelector('a')
+  const url=`https://osool360.com/ar/print/work-orders/${button.dataset.id}/report`
   try{
-    await navigator.clipboard.writeText(link.href)
+    await navigator.clipboard.writeText(url)
   }catch{
-    const copied=legacyCopy(link.href)
+    const copied=legacyCopy(url)
     button.focus({preventScroll:true})
     if(!copied){
-      prompt('تعذّر النسخ التلقائي. انسخ رابط التقرير من هنا',link.href)
+      prompt('تعذّر النسخ التلقائي. انسخ رابط التقرير من هنا',url)
       return
     }
   }
   clearTimeout(copyTimer)
-  $('copyStatus').textContent='تم نسخ رابط '+link.textContent
+  $('copyStatus').textContent='تم نسخ رابط '+button.closest('td').nextElementSibling.textContent
   copyTimer=setTimeout(()=>$('copyStatus').textContent='',2200)
   clearTimeout(button.restoreIcon)
   button.classList.add('done')
@@ -578,10 +576,10 @@ function drawRatings(){
 $('export').onclick=()=>download(workbook([Object.values(columns),...visible.map(x=>listKeys.map(k=>x[k]))]),'أوامر العمل')
 function download(file,title){
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(file)
+  url=URL.createObjectURL(file)
   link.download=title+'.xlsx'
   link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 let searchTimer
 $('query').oninput=()=>{
