@@ -75,21 +75,41 @@ th,td{text-align:center;vertical-align:middle}
 #query{white-space:nowrap;overflow:hidden;direction:rtl;text-align:right}
 .options label[hidden]{display:none}
 .outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
-.outcomes section{container-type:inline-size;--ink:#08796e;--fill:#0ba693;--wash:#effaf7}
-.outcomes section+section{--ink:#265b9b;--fill:#427fd4;--wash:#eff6ff}
-.breakdown{display:grid;grid-template-columns:156px minmax(0,1fr);gap:20px;align-items:center;margin-top:14px}
-.overall{text-align:center;color:var(--ink);font-size:13px;font-weight:600}
-.overall .ring{width:144px;background:conic-gradient(var(--fill) var(--rate),#eaf0f5 0);margin:0 auto 10px}
-.overall .ring b,.metric strong{color:var(--ink)}
-.metric{display:grid;width:100%;grid-template-columns:1fr auto;align-items:center;gap:5px 12px;padding:9px 10px;text-align:right;font-size:13px;color:#193b59;border:1px solid transparent;overflow-wrap:anywhere}
-.metric+.metric{margin-top:3px}
-.metric:is(:hover,[aria-pressed=true],:focus-visible){background:var(--wash);border-color:var(--fill)}
-.metric strong{font-size:15px;direction:ltr}
-.metric small{color:#526b80;font-weight:500;font-size:12px}
-.track{height:7px;background:#eaf0f5;border-radius:5px;overflow:hidden}
-.track i{display:block;height:100%;background:var(--fill);border-radius:inherit}
+.outcomes section{container-type:inline-size;--ink:#046b63;--wash:#e5f7f3}
+.outcomes section+section{--ink:#245b98;--wash:#eaf3ff}
+.outcomes h2{display:flex;align-items:center;gap:9px}
+.outcomes h2:before{content:"";width:5px;height:20px;border-radius:5px;background:var(--ink)}
+.overall{display:flex;gap:18px;align-items:center;margin:15px 0;padding:15px;border-radius:14px;background:linear-gradient(115deg,#f8fbfe,var(--wash))}
+.overall .ring{flex:none;width:110px;background:conic-gradient(var(--ink) var(--rate),#fff 0);margin:0;box-shadow:0 3px 12px #173b5810}
+.overall .ring div{width:90px;font-size:11px}
+.overall .ring b{font-size:21px;color:var(--ink)}
+.rollup{flex:1;text-align:center;font-size:13px;color:#355470}
+.rollup>strong{font-size:21px;margin-inline-start:6px;color:#133958}
+.statline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center;gap:5px;margin-top:9px}
+.statline span{font-size:12px;font-weight:500;color:#435d73}
+.statline b{display:block;font-size:16px;color:var(--tone);font-variant-numeric:tabular-nums}
+.statline span+span{border-inline-start:1px solid #cddde7}
+.metric{display:block;width:100%;padding:11px 14px;color:#193b59;border:1px solid #dfe9f1;border-radius:12px;font-size:14px}
+.metric+.metric{margin-top:9px}
+.metric:is(:hover,[aria-pressed=true],:focus-visible){background:var(--wash);border-color:var(--ink)}
+.metricTitle{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.metricTitle b{margin-inline-end:auto;overflow-wrap:anywhere}
+.metricTitle small{font-size:12px;color:#536e85}
+.metricTitle strong{color:var(--ink);background:var(--wash);border-radius:7px;font-size:15px;padding:3px 9px;direction:ltr}
+.track{display:flex;height:6px;border-radius:6px;overflow:hidden;margin-top:9px}
+.track i{background:var(--tone)}
+.outcomes p,.options p{color:#587087;text-align:center;font-size:13px;padding:10px}
 @media(max-width:950px){.outcomes{grid-template-columns:1fr}}
-@container(max-width:480px){.breakdown{grid-template-columns:1fr;gap:10px}.metric{padding:7px 4px}}
+@container(max-width:430px){
+  .overall{padding:12px;gap:8px;flex-direction:column}
+  .rollup{width:100%}
+  .metric{padding:10px;font-size:13px}
+  .metricTitle{gap:5px}
+  .metricTitle strong{padding:3px 5px;font-size:13px}
+  .statline b{font-size:14px}
+  .statline span{font-size:11px}
+}
+
 .rating{margin-bottom:16px}
 #vendors{margin-top:12px;container-type:inline-size}
 .rating th{background:#204657;color:white}
@@ -215,7 +235,7 @@ th,td{text-align:center;vertical-align:middle}
 #periodFilters summary:after{border-color:currentColor;flex:none}
 #periodFilters summary:hover,#periodFilters details[open] summary,#periodFilters .marked summary{background:var(--tone);border-color:var(--tone);color:white}
 #periodFilters .options{right:0;left:auto;z-index:8;accent-color:var(--tone)}
-#winterMenu label:has(input:disabled){opacity:.55;cursor:default}
+
 #reset{background:#fff1ef;color:#9d3737;border-color:#f1bdb7;border-radius:9px}
 #reset:hover{background:#a13b3b;border-color:#a13b3b;color:white}
 #filters :is(summary,button):focus-visible{outline:2px solid #18617b;outline-offset:2px}
@@ -553,11 +573,11 @@ function load(rows,selected){
   $('winterMenu').replaceChildren()
   for(const key of keys){
     const menu=document.createElement('details')
-    menu.innerHTML='<summary></summary><div class="options"><button>مسح التحديد</button></div>'
+    menu.innerHTML='<summary></summary><div class="options"><button>مسح التحديد</button><p hidden>لا توجد خيارات مطابقة</p></div>'
     menu.ontoggle=()=>{if(menu.open)closeMenus(menu)}
     const box=menu.lastElementChild
     box.firstElementChild.onclick=()=>{chosen[key].clear();render()}
-    const values=key==='winter'?winterAxes:key==='month'?distinct(['2026-10','2026-11',legacyMonth,...Object.keys(archive)]).sort().reverse():distinct(data.map(x=>x[key])).sort((a,b)=>a.localeCompare(b,'ar'))
+    const values=key==='winter'?winterAxes:key==='month'?Object.keys(archive).sort().reverse():distinct(data.map(x=>x[key])).sort((a,b)=>a.localeCompare(b,'ar'))
     for(const value of values){
       const label=document.createElement('label'), input=document.createElement('input')
       input.type='checkbox'
@@ -610,26 +630,40 @@ function render(){
   const matches=searchTest($('query').value)
   const from=$('fromDate').value,to=$('toDate').value
   for(const el of document.querySelectorAll(".dateField input"))el.parentElement.classList.toggle("marked",!!el.value)
-  const base=data.filter(x=>matches(x)&&(!stage||x.group===stage))
-  const pool=base.filter(x=>(!from||x.date>=from)&&(!to||x.date&&x.date<=to))
   const active=keys.filter(k=>chosen[k].size)
-  const passes=(x,skip)=>active.every(k=>k===skip||chosen[k].has(x[k]))
-  visible=pool.filter(x=>passes(x))
-  keys.forEach(k=>{
-    const menu=filterMenus.get(k),set=chosen[k]
-    const available=new Set((set.size?pool.filter(x=>passes(x,k)):visible).map(x=>x[k]))
+  const available=Object.fromEntries(keys.map(k=>[k,new Set()]))
+  visible=[]
+  let missing=0
+  // Keep alternatives in the current menu only when all other filters match.
+  orders: for(const x of data){
+    if((stage&&x.group!==stage)||!matches(x))continue
+    let mismatch=''
+    for(const k of active){
+      if(chosen[k].has(x[k]))continue
+      if(mismatch)continue orders
+      mismatch=k
+    }
+    if(!x.date&&!mismatch)missing++
+    if((from||to)&&(!x.date||(from&&x.date<from)||(to&&x.date>to)))continue
+    if(mismatch){
+      if(x[mismatch])available[mismatch].add(x[mismatch])
+      continue
+    }
+    visible.push(x)
+    for(const k of keys)if(x[k])available[k].add(x[k])
+  }
+  for(const k of keys){
+    const menu=filterMenus.get(k),set=chosen[k],options=available[k]
     menu.firstElementChild.textContent=fields[k]+(set.size?' ('+set.size+')':'')
     menu.classList.toggle('marked',!!set.size)
-    for(const input of menu.querySelectorAll('input')){
+    const box=menu.lastElementChild
+    box.querySelector('p').hidden=options.size>0
+    for(const input of box.querySelectorAll('input')){
       input.checked=set.has(input.value)
-      if(k==='winter'){
-        input.disabled=!input.checked&&!available.has(input.value)
-        continue
-      }
-      input.parentElement.hidden=!input.checked&&!available.has(input.value)&&(k!=='month'||active.some(key=>key!=='month')||!!(stage||from||to||$('query').value))
+      input.parentElement.hidden=!options.has(input.value)
     }
-  })
-  const missing=base.filter(x=>!x.date&&passes(x)).length
+  }
+
   $('dateInfo').textContent=from&&to&&from>to?'تاريخ البداية بعد تاريخ النهاية. عدّل الفترة.':
     missing?num(missing)+' أمر بدون تاريخ إكمال'+(from||to?' مستبعد من الفترة المحددة':''):chosen.month.size&&[...chosen.month].every(m=>!archive[m])?'لا توجد بيانات لهذا الشهر':''
   const counts=totals(visible)
@@ -665,43 +699,47 @@ function drawTeam(){
   const rows=[...groupVisible(teamKey)].map(([name,r])=>({name,c:totals(r),n:distinct(r.map(x=>x.id)).length})).sort(byCompletion)
   $('team').innerHTML=table([fields[teamKey],'مدارس','إجمالي الأوامر','مسند إلى المقاول','مُعاد للتنفيذ','معلق لدى الإستشاري','مكتمل','نسبة الإنجاز'],rows.map(({name,c,n})=>`<tr><td><button onclick="choose('${teamKey}',this.textContent)">${esc(name)}</button></td><td>${n}</td>${c.slice(0,5).map(v=>'<td>'+num(v)+'</td>').join('')}<td><progress max="${c[0]}" value="${c[4]}"></progress>${pct(c[4],c[0])}</td></tr>`))
 }
+const progressStates=[
+  ['مسند','#286bc0'],['مُعاد','#c74155'],['معلق','#a86204'],['مكتمل','#00816d'],['أخرى','#597087']
+]
 function drawProgress(key){
   const target=$(key+'Progress')
-  const groups=new Map()
-  let total=0,done=0
+  const groups=new Map(),sum=[0,0,0,0,0,0]
   for(const order of visible){
     const name=order[key]
     if(!name)continue
-    if(!groups.has(name))groups.set(name,{name,total:0,done:0})
-    const row=groups.get(name)
-    row.total++
-    total++
-    if(order.group===4){row.done++;done++}
+    let row=groups.get(name)
+    if(!row){
+      row={name,c:[0,0,0,0,0,0]}
+      groups.set(name,row)
+    }
+    row.c[0]++
+    row.c[order.group]++
+    sum[0]++
+    sum[order.group]++
   }
-  if(!total){
-    target.innerHTML='<p>لا توجد أوامر مطابقة</p>'
+  if(!sum[0]){
+    target.innerHTML='<p>لا توجد أوامر مطابقة'+(key==='winter'?' لأسئلة الاستعداد الشتوي':'')+'</p>'
     return
   }
-  const rows=[...groups.values()].sort((a,b)=>b.done/b.total-a.done/a.total||b.total-a.total)
-  const rate=pct(done,total)
-  target.innerHTML=`<div class="breakdown">
-    <div class="overall">
-      <div class="ring" style="--rate:${rate}"><div><b dir="ltr">${rate}</b>إجمالي الإنجاز</div></div>
-      ${num(done)} مكتمل من ${num(total)}
-    </div>
-    <div>${rows.map(({name,done,total},index)=>{
-      const rate=pct(done,total)
-      return `<button type="button" class="metric" data-index="${index}" aria-pressed="${chosen[key].has(name)}">
-        <span>${esc(name)}</span><strong>${rate}</strong>
-        <span class="track"><i style="width:${rate}"></i></span><small>${num(done)} من ${num(total)}</small>
-      </button>`
-    }).join('')}</div>
-  </div>`
+  const rows=[...groups.values()].sort(byCompletion)
+  const states=sum[5]?progressStates:progressStates.slice(0,4)
+  const stats=c=>`<span class="statline">${states.map(([label,color],i)=>
+    `<span style="--tone:${color}"><b>${num(c[i+1])}</b>${label}</span>`).join('')}</span>`
+  target.innerHTML=`<div class="overall">
+    <div class="ring" style="--rate:${pct(sum[4],sum[0])}"><div><b dir="ltr">${pct(sum[4],sum[0])}</b>نسبة الإنجاز</div></div>
+    <div class="rollup">إجمالي الأوامر <strong>${num(sum[0])}</strong>${stats(sum)}</div>
+  </div>${rows.map(({name,c},index)=>`<button type="button" class="metric" data-index="${index}" aria-pressed="${chosen[key].has(name)}">
+    <span class="metricTitle"><b>${esc(name)}</b><small>الإجمالي ${num(c[0])}</small><strong>${pct(c[4],c[0])}</strong></span>
+    <span class="track" aria-hidden="true">${states.map(([,color],i)=>`<i style="--tone:${color};flex:${c[i+1]}"></i>`).join('')}</span>
+    ${stats(c)}
+  </button>`).join('')}`
   target.onclick=e=>{
     const button=e.target.closest('.metric')
     if(button)choose(key,rows[button.dataset.index].name)
   }
 }
+
 function drawRegions(){
   const rows=[...groupVisible('region')].map(([name,items])=>({name,c:totals(items)}))
     .sort(byCompletion)
