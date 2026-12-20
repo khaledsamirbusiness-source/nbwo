@@ -489,8 +489,64 @@ const listKeys=Object.keys(columns)
 function reportLink(number){
   const id=/^(?:WOA-)?(\d+)$/i.exec(String(number).trim())?.[1]
   if(!id)return esc(number)
-  return `<a href="https://osool360.com/ar/print/work-orders/${id}/report" target="_blank" rel="noopener" referrerpolicy="strict-origin" title="فتح تقرير أمر العمل ${id} في أصول">${esc(number)}</a>`
+  return `<a href="https://osool360.com/ar/print/work-orders/${id}/report" target="_blank" rel="noopener" title="نسخ رابط التقرير ${id} وفتح صفحة جديدة">${esc(number)}</a>`
 }
+function copyReportUrl(url){
+  const field=document.createElement('textarea')
+  field.style.cssText='position:fixed;top:0;left:0;opacity:0'
+  field.value=url
+  document.body.append(field)
+  try{
+    field.select()
+    return document.execCommand('copy')
+  }catch{return false}
+  finally{field.remove()}
+}
+$('list').addEventListener('click',event=>{
+  const link=event.target.closest('a')
+  if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  const url=link.href
+  // Copy while this page still has focus, then open a normal browsing context
+  // so Chrome keeps the address bar editable.
+  const copied=copyReportUrl(url)
+  const page=window.open('about:blank','_blank')
+  if(!page){
+    if(copied)alert('تم نسخ رابط التقرير. افتح تبويبًا جديدًا بالضغط على Ctrl + T ثم Ctrl + V ثم Enter.')
+    else prompt('انسخ الرابط وافتحه في شريط عنوان تبويب جديد',url)
+    return
+  }
+  page.opener=null
+  const doc=page.document
+  doc.documentElement.lang='ar'
+  doc.documentElement.dir='rtl'
+  doc.title='تقرير '+link.textContent
+  doc.body.style.cssText='margin:0;min-height:100vh;display:grid;place-items:center;background:#eff5f9;color:#153955;font:16px/1.9 "Segoe UI",Tahoma,sans-serif'
+  doc.body.innerHTML=`<main style="width:min(88%,520px);box-sizing:border-box;padding:30px;text-align:center;background:white;border-radius:18px;box-shadow:0 8px 30px #14355214">
+    <b dir="ltr" style="color:#087f89"></b>
+    <h2 aria-live="polite" style="font-size:21px;margin:8px 0"></h2>
+    <p>حدّد شريط العنوان، ثم الصق الرابط واضغط Enter.</p>
+    <div dir="ltr" style="background:#e9f6f6;color:#09656e;font-weight:bold;padding:10px;border-radius:10px">Ctrl + L　→　Ctrl + V　→　Enter</div>
+    <input readonly dir="ltr" aria-label="رابط التقرير" style="width:100%;box-sizing:border-box;padding:10px;margin-top:20px;border:1px solid #d7e3eb;border-radius:8px;color:#38516a">
+  </main>`
+  doc.querySelector('b').textContent=link.textContent
+  const field=doc.querySelector('input'),status=doc.querySelector('h2')
+  field.value=url
+  field.onclick=()=>field.select()
+  function manual(){
+    status.textContent='اضغط Ctrl + C لنسخ الرابط المحدد أولًا'
+    field.select()
+  }
+  if(copied)status.textContent='تم نسخ رابط التقرير'
+  else{
+    status.textContent='جارٍ نسخ الرابط…'
+    try{
+      page.navigator.clipboard.writeText(url).then(()=>{
+        status.textContent='تم نسخ رابط التقرير'
+      },manual)
+    }catch{manual()}
+  }
+})
 let shown=0
 function nextRows(){
   const batch=visible.slice(shown,shown+80)
