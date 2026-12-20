@@ -676,7 +676,7 @@ function render(){
   drawTeam()
   drawChart()
   drawRegions()
-  drawProgress('winter')
+  drawProgress('winter',counts)
   drawProgress('company')
   drawRatings()
   drawList()
@@ -705,7 +705,7 @@ function drawTeam(){
 const progressStates=[
   ['مسند','#286bc0'],['مُعاد','#c74155'],['معلق','#a86204'],['مكتمل','#00816d'],['أخرى','#597087']
 ]
-function drawProgress(key){
+function drawProgress(key,overallCounts){
   const target=$(key+'Progress')
   const groups=new Map(),sum=[0,0,0,0,0,0]
   for(const order of visible){
@@ -724,9 +724,9 @@ function drawProgress(key){
   const rows=[...groups.values()].sort(byCompletion)
   if(key==='winter'){
     const button=$('copyWinter')
-    button.disabled=!sum[0]
-    button.onclick=sum[0]?()=>{
-      const lines=[winterLine('إجمالي أوامر العمل',sum)]
+    button.disabled=!overallCounts[0]
+    button.onclick=overallCounts[0]?()=>{
+      const lines=[winterLine('إجمالي أوامر العمل',overallCounts)]
       for(const {name,c} of rows)lines.push(winterLine(name,c))
       for(const name of winterAxes)if(!groups.has(name))lines.push(name+'\nلا توجد أوامر مطابقة')
       copyText(button,lines.join('\n\n'),'تم نسخ ملخص الاستعداد الشتوي')
